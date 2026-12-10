@@ -11,6 +11,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <link rel="stylesheet" href="styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="app.js" defer></script>
@@ -147,6 +153,31 @@
             </button>
           </article>
         </div>
+
+<section class="world-map-section">
+  <div class="section-heading map-heading">
+    <div>
+      <span class="eyebrow">EXPLORE THE PLANET</span>
+      <h3>One world. Many stories.</h3>
+      <p class="map-description">
+        Select any country on the map to discover more about it.
+      </p>
+    </div>
+    <button id="world-map-reset" class="text-button">
+      Reset map ↗
+    </button>
+  </div>
+
+  <div class="world-map-panel">
+    <div id="world-map"></div>
+  </div>
+
+  <div class="map-footer">
+    <span id="map-status">Preparing your world map...</span>
+    <span>INTERACTIVE WORLD MAP</span>
+  </div>
+</section>
+
 
         <section class="featured-section">
           <div class="section-heading">

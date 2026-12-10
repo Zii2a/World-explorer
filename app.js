@@ -7,6 +7,12 @@ const state = {
   chart: null
 };
 
+let worldMap = null;
+let worldGeoLayer = null;
+let worldMapLoading = false;
+let worldMapLoaded = false;
+
+
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => document.querySelectorAll(selector);
 
@@ -189,6 +195,9 @@ function navigate(viewName) {
   if (viewName === "explore") renderExplore();
   if (viewName === "favorites") renderFavorites();
   if (viewName === "compare") populateCompareSelects();
+  if (viewName === "overview" && worldMap) {
+  setTimeout(() => worldMap.invalidateSize(), 150);
+}
 }
 
 $$(".nav-link").forEach(button => {
@@ -259,6 +268,7 @@ function renderOverview() {
 
   updateFavoriteCount();
   renderChart();
+initWorldMap();
 
   const featured = [...countries]
     .filter(country => country.flags?.emoji)
@@ -328,6 +338,150 @@ function renderChart() {
     })
   );
 }
+
+// INTERACTIVE WORLD MAP
+
+const GEOJSON_URL =
+  "https://raw.githubusercontent.com/datasets/geo-countries/main/data/countries.geojson";
+
+const continentColors = {
+  Africa: "#D5E8DC",
+  Asia: "#DCD6F7",
+  Europe: "#F3D8D8",
+  "North America": "#CFE1F2",
+  "South America": "#E8DDBF",
+  Oceania: "#E9D7C8",
+  Antarctica: "#D9E3E8"
+};
+
+function getMapCountry(feature) {
+  const code =
+    feature.properties?.["ISO3166-1-Alpha-3"];
+
+  return state.countries.find(country => country.cca3 === code);
+}
+
+function getMapStyle(feature) {
+  const country = getMapCountry(feature);
+
+  const continent =
+    country?.continents?.[0] || "Other";
+
+  return {
+    color: "#FFFFFF",
+    weight: 1,
+    opacity: 1,
+    fillColor: continentColors[continent] || "#D9D5CE",
+    fillOpacity: 0.88,
+    className: "country-shape"
+  };
+}
+
+function initWorldMap() {
+  if (worldMapLoaded || worldMapLoading) {
+    if (worldMap) {
+      setTimeout(() => worldMap.invalidateSize(), 100);
+    }
+    return;
+  }
+
+  if (!window.L) {
+    $("#map-status").textContent =
+      "Map library could not be loaded.";
+    return;
+  }
+
+  worldMapLoading = true;
+
+  worldMap = L.map("world-map", {
+    center: [20, 0],
+    zoom: 2,
+    minZoom: 2,
+    maxZoom: 7,
+    worldCopyJump: true,
+    scrollWheelZoom: false
+  });
+
+  L.tileLayer(
+    "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
+    {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: "abcd",
+      maxZoom: 19
+    }
+  ).addTo(worldMap);
+
+  fetch(GEOJSON_URL)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error("Could not load country boundaries");
+      }
+      return response.json();
+    })
+    .then(geoData => {
+      worldGeoLayer = L.geoJSON(geoData, {
+        style: getMapStyle,
+
+        onEachFeature: (feature, layer) => {
+          const country = getMapCountry(feature);
+
+          if (!country) return;
+
+          layer.bindTooltip(
+            `${country.flags?.emoji || ""} ${country.name.common}`,
+            {
+              sticky: true,
+              className: "country-tooltip"
+            }
+          );
+
+          layer.on({
+            mouseover: event => {
+              event.target.setStyle({
+                weight: 2,
+                color: "#8171B5",
+                fillOpacity: 1
+              });
+
+              event.target.bringToFront();
+            },
+
+            mouseout: event => {
+              worldGeoLayer.resetStyle(event.target);
+            },
+
+            click: () => {
+              openCountry(country.cca3);
+            }
+          });
+        }
+      }).addTo(worldMap);
+
+      worldMapLoaded = true;
+      worldMapLoading = false;
+
+      $("#map-status").textContent =
+        `${worldGeoLayer.getLayers().length} geographic areas mapped`;
+
+      setTimeout(() => worldMap.invalidateSize(), 150);
+    })
+    .catch(error => {
+      console.error("World map error:", error);
+
+      worldMapLoading = false;
+
+      $("#map-status").textContent =
+        "Unable to load the map. Please refresh and try again.";
+    });
+}
+
+$("#world-map-reset").addEventListener("click", () => {
+  if (!worldMap) return;
+
+  worldMap.setView([20, 0], 2);
+});
+
 
 function showSpotlight() {
   if (!state.countries.length) return;
