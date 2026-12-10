@@ -1,6 +1,5 @@
 
-const API_URL =
-  "https://restcountries.com/v3.1/all?fields=name,cca3,flags,capital,region,subregion,population,area,currencies,languages,latlng,borders,timezones,maps,continents";
+const API_URL = "https://countries.dev/countries?full=true";
 
 const state = {
   countries: [],
@@ -28,6 +27,60 @@ const getContinents = () =>
 
 const getCountry = (code) =>
   state.countries.find(c => c.cca3 === code);
+
+function normalizeCountry(country) {
+  const countryName =
+    typeof country.name === "string"
+      ? country.name
+      : country.name?.common || "Unknown";
+
+  const officialName =
+    typeof country.name === "object"
+      ? country.name?.official || country.name?.common
+      : countryName;
+
+  const currencies = Array.isArray(country.currencies)
+    ? Object.fromEntries(
+        country.currencies.map(currency => [
+          currency.code,
+          currency
+        ])
+      )
+    : country.currencies || {};
+
+  const languages = Array.isArray(country.languages)
+    ? Object.fromEntries(
+        country.languages.map((language, index) => [
+          language.iso639_1 || `language-${index}`,
+          language.name || language
+        ])
+      )
+    : country.languages || {};
+
+  return {
+    ...country,
+    name: {
+      common: countryName,
+      official: officialName
+    },
+    cca3: country.alpha3Code || country.cca3,
+    capital: Array.isArray(country.capital)
+      ? country.capital
+      : country.capital
+        ? [country.capital]
+        : [],
+    continents: country.continents || (
+      country.region ? [country.region] : []
+    ),
+    flags: {
+      ...country.flags,
+      emoji: country.flag || country.flags?.emoji || "🌍"
+    },
+    currencies,
+    languages
+  };
+}
+
 
 function showLoading(show) {
   $("#loading").classList.toggle("hidden", !show);
@@ -68,6 +121,7 @@ function toggleFavorite(code) {
   renderCurrentView();
 }
 
+
 async function loadCountries() {
   showLoading(true);
   $("#error-message").classList.add("hidden");
@@ -76,28 +130,39 @@ async function loadCountries() {
     const response = await fetch(API_URL);
 
     if (!response.ok) {
-      throw new Error("Country data request failed");
+      throw new Error(`Country data request failed: ${response.status}`);
     }
 
     const data = await response.json();
 
+    if (!Array.isArray(data)) {
+      throw new Error("Invalid country data format");
+    }
+
     state.countries = data
+      .map(normalizeCountry)
       .filter(country => country.name?.common && country.cca3)
       .sort((a, b) =>
         a.name.common.localeCompare(b.name.common)
       );
 
+    if (!state.countries.length) {
+      throw new Error("No countries were returned");
+    }
+
     populateFilters();
     renderOverview();
     updateFavoriteCount();
     showLoading(false);
+
   } catch (error) {
-    console.error(error);
+    console.error("WORLD EXPLORER error:", error);
     showLoading(false);
     $("#error-message").classList.remove("hidden");
     $$(".view").forEach(view => view.classList.add("hidden"));
   }
 }
+
 
 // NAVIGATION
 
