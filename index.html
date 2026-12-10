@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F6F3EE">
+  <title>World Explorer — A Visual Atlas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="World Explorer home">
+        <span class="brand-mark">W.</span>
+        <span>WORLD<br>EXPLORER</span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+
+      <nav class="navigation">
+        <button class="nav-link active" data-view="overview">
+          <span>◫</span> Overview
+        </button>
+        <button class="nav-link" data-view="explore">
+          <span>◎</span> Explore countries
+        </button>
+        <button class="nav-link" data-view="compare">
+          <span>⇄</span> Compare
+        </button>
+        <button class="nav-link" data-view="favorites">
+          <span>♡</span> Favorites
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-note">
+          <span class="note-dot"></span>
+          <span>Discover the world,<br>one country at a time.</span>
+        </div>
+        <p class="sidebar-version">DATA ATLAS / 001</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">A VISUAL ATLAS OF OUR WORLD</p>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="live-indicator">● LIVE DATA</span>
+          <span class="date-label" id="today-date"></span>
+        </div>
+      </header>
+
+      <div id="loading" class="loading-state">
+        <div class="loader"></div>
+        <p>Mapping our world...</p>
+      </div>
+
+      <div id="error-message" class="error-message hidden">
+        Unable to load country data. Please check your connection and try again.
+        <button id="retry-button" class="text-button">Try again</button>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section id="overview-view" class="view">
+        <div class="hero">
+          <div>
+            <span class="eyebrow">THE WORLD, IN NUMBERS</span>
+            <h2>Our world is full<br>of <em>stories.</em></h2>
+            <p>Explore countries, discover patterns, and see the world from a different perspective.</p>
+            <button class="primary-button" data-go="explore">
+              Explore the atlas <span>↗</span>
+            </button>
+          </div>
+          <div class="hero-art">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="globe">🌍</div>
+            <span class="hero-coordinate">00° 00' N / 00° 00' E</span>
+            <span class="hero-caption">PLANET EARTH · EST. 4.5B YEARS</span>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card lavender">
+            <span class="stat-label">COUNTRIES</span>
+            <strong id="total-countries">—</strong>
+            <span class="stat-foot">Across our planet</span>
+          </article>
+          <article class="stat-card sage">
+            <span class="stat-label">CONTINENTS</span>
+            <strong id="total-continents">—</strong>
+            <span class="stat-foot">Land divisions</span>
+          </article>
+          <article class="stat-card blush">
+            <span class="stat-label">TOTAL POPULATION</span>
+            <strong id="total-population">—</strong>
+            <span class="stat-foot">People worldwide</span>
+          </article>
+          <article class="stat-card sky">
+            <span class="stat-label">YOUR FAVORITES</span>
+            <strong id="total-favorites">0</strong>
+            <span class="stat-foot">Saved discoveries</span>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel chart-panel">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">GEOGRAPHIC OVERVIEW</span>
+                <h3>Countries by continent</h3>
+              </div>
+              <span class="small-tag">DISTRIBUTION</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="continent-chart"></canvas>
+            </div>
+            <div id="continent-legend" class="continent-legend"></div>
+          </article>
+
+          <article class="panel discovery-panel">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">A LITTLE DISCOVERY</span>
+                <h3>Country spotlight</h3>
+              </div>
+              <span class="sparkle">✳</span>
+            </div>
+            <div id="spotlight-content" class="spotlight-content">
+              <p>Discovering a country...</p>
+            </div>
+            <button class="text-button" id="random-country">
+              Discover another country ↗
+            </button>
+          </article>
+        </div>
+
+        <section class="featured-section">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">START EXPLORING</span>
+              <h3>Discover the world</h3>
+            </div>
+            <button class="text-button" data-go="explore">View all countries ↗</button>
+          </div>
+          <div id="featured-countries" class="country-grid"></div>
+        </section>
+      </section>
+
+      <!-- EXPLORE -->
+      <section id="explore-view" class="view hidden">
+        <div class="page-intro">
+          <span class="eyebrow">THE COUNTRY DIRECTORY</span>
+          <h2>Explore <em>everywhere.</em></h2>
+          <p>Find a country, learn about its people, and discover what makes it unique.</p>
+        </div>
+
+        <div class="filter-bar">
+          <label class="search-box">
+            <span>⌕</span>
+            <input id="search-input" type="search"
+              placeholder="Search countries, capitals...">
+          </label>
+          <select id="region-filter" aria-label="Filter by continent">
+            <option value="all">All continents</option>
+          </select>
+          <select id="sort-filter" aria-label="Sort countries">
+            <option value="name">Name: A–Z</option>
+            <option value="population">Population: High to low</option>
+            <option value="area">Area: Large to small</option>
+          </select>
+        </div>
+
+        <div class="results-heading">
+          <span id="results-count">Loading countries...</span>
+          <span class="eyebrow">SELECT A COUNTRY TO EXPLORE</span>
+        </div>
+        <div id="countries-grid" class="country-grid"></div>
+      </section>
+
+      <!-- COMPARE -->
+      <section id="compare-view" class="view hidden">
+        <div class="page-intro">
+          <span class="eyebrow">SIDE BY SIDE</span>
+          <h2>Worlds <em>compared.</em></h2>
+          <p>Choose two countries and discover how they differ.</p>
+        </div>
+
+        <div class="compare-selectors">
+          <div class="compare-select-card">
+            <span class="eyebrow">COUNTRY ONE</span>
+            <select id="compare-one">
+              <option value="">Choose a country</option>
+            </select>
+          </div>
+          <div class="compare-symbol">VS</div>
+          <div class="compare-select-card">
+            <span class="eyebrow">COUNTRY TWO</span>
+            <select id="compare-two">
+              <option value="">Choose a country</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="compare-results" class="panel compare-results">
+          <p class="empty-state">Select two countries to start comparing.</p>
+        </div>
+      </section>
+
+      <!-- FAVORITES -->
+      <section id="favorites-view" class="view hidden">
+        <div class="page-intro">
+          <span class="eyebrow">YOUR PERSONAL COLLECTION</span>
+          <h2>Saved <em>places.</em></h2>
+          <p>A collection of countries worth remembering.</p>
+        </div>
+        <div id="favorites-grid" class="country-grid"></div>
+      </section>
+
+      <footer class="footer">
+        <span>WORLD EXPLORER © 2026</span>
+        <span>MADE FOR THE CURIOUS.</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- COUNTRY DETAILS MODAL -->
+  <div id="country-modal" class="modal hidden" role="dialog"
+       aria-modal="true" aria-labelledby="modal-name">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <article class="modal-panel">
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+      <div id="modal-content"></div>
+    </article>
+  </div>
+</body>
+</html>
