@@ -157,6 +157,7 @@ async function loadCountries() {
 
   } catch (error) {
     console.error("WORLD EXPLORER error:", error);
+    alert("WORLD EXPLORER ERROR: " + error.message);
     showLoading(false);
     $("#error-message").classList.remove("hidden");
     $$(".view").forEach(view => view.classList.add("hidden"));
